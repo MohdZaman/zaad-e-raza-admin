@@ -1,0 +1,11 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildBooking, bookingPayment } from '../src/utils/bookingValidation.js';
+const customer = {name:'Sample traveler'};
+const adult = {name:'Sample guest',age:40,gender:'Female',category:'Adult'};
+const input = () => ({booking:{primary:{age:28,gender:'Male',category:'Adult',dateOfIssue:'2018-09-11',dateOfExpiry:'2028-08-11'},guests:[adult,adult],packageDetails:{packageName:'Budget Umrah Package',travelDate:'2027-08-01',departureCity:'Delhi',roomSharing:'Quint Sharing',packageDays:20},rates:{Adult:'87000',Child:'0',Infant:'0'},terms:['Sample term']},paymentHistory:[{amount:'90000',date:'2026-12-09',paymentType:'Bank Transfer'},{amount:'60000',date:'2026-12-09',paymentType:'UPI'},{amount:'25000',date:'2026-12-10',paymentType:'Cash'}]});
+test('sample booking computes 261000 total, 175000 paid, 86000 due',()=>{const i=buildBooking(input(),customer);assert.equal(i.totalPaise,26100000);assert.equal(i.paidPaise,17500000);assert.equal(i.totalPaise-i.paidPaise,8600000);assert.equal(i.booking.fares[0].quantity,3);assert.equal(i.paymentHistory.length,3)});
+test('mixed fares include the primary traveler',()=>{const b=input();b.booking.guests=[{...adult,age:8,category:'Child'},{...adult,age:1,category:'Infant'}];b.booking.rates={Adult:'87000',Child:'40000',Infant:'10000'};b.paymentHistory=[];assert.equal(buildBooking(b,customer).totalPaise,13700000)});
+test('reject excess payment',()=>{const b=input();b.paymentHistory.push({amount:'90000',date:'2026-12-10',paymentType:'Cash'});assert.throws(()=>buildBooking(b,customer),/Payment cannot exceed/)});
+test('reject missing age and invalid passport dates',()=>{const b=input();b.booking.primary.age='';assert.throws(()=>buildBooking(b,customer),/valid age/);b.booking.primary.age=28;b.booking.primary.dateOfExpiry='2017-01-01';assert.throws(()=>buildBooking(b,customer),/expiry/)});
+test('reject invalid payment amount, method and date',()=>{for(const p of [{amount:0,date:'2026-12-10',paymentType:'Cash'},{amount:1,date:'2026-12-10',paymentType:'Unknown'},{amount:1,date:'2026-02-30',paymentType:'Cash'}])assert.throws(()=>bookingPayment(p))});

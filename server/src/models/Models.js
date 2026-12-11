@@ -1,0 +1,12 @@
+import mongoose from 'mongoose';
+const {Schema}=mongoose;
+export const roles=['owner','editor','agent','billing'];
+const userSchema=new Schema({name:{type:String,required:true},email:{type:String,required:true,unique:true,lowercase:true},password:{type:String,required:true,select:false},role:{type:String,enum:roles,default:'editor'},active:{type:Boolean,default:true},tokenVersion:{type:Number,default:0}},{timestamps:true,collection:'zr_admin_users'});
+export const Admin=mongoose.model('ZrAdmin',userSchema);
+const contentSchema=new Schema({kind:{type:String,required:true,index:true},title:{type:String,required:true},draft:{type:Schema.Types.Mixed,required:true},published:{type:Schema.Types.Mixed,default:null},publishedAt:Date},{timestamps:true,collection:'zr_cms_content'});
+contentSchema.index({kind:1,updatedAt:-1});
+export const Content=mongoose.model('ZrContent',contentSchema);
+export const Media=mongoose.model('ZrMedia',new Schema({title:String,url:{type:String,required:true},publicId:{type:String,required:true,unique:true},alt:String,order:{type:Number,default:0}},{timestamps:true,collection:'zr_media'}));
+export const Counter=mongoose.model('ZrCounter',new Schema({_id:String,seq:{type:Number,default:0}},{collection:'zr_counters'}));
+export const Audit=mongoose.model('ZrAudit',new Schema({actor:String,action:String,resource:String},{timestamps:true,collection:'zr_audit'}));
+export const Invoice=mongoose.model('ZrInvoice',new Schema({number:{type:String,unique:true,required:true},customer:{name:String,email:String,phone:String,address:String},business:{name:String,address:String,email:String,phone:String},enquiryId:String,issueDate:String,dueDate:String,booking:{type:Schema.Types.Mixed,default:undefined},paymentHistory:[{amountPaise:Number,date:String,paymentType:String}],items:[{description:String,quantity:Number,unitPaise:Number,amountPaise:Number}],discountPaise:Number,taxRate:Number,taxPaise:Number,subtotalPaise:Number,totalPaise:Number,paidPaise:Number,notes:String,voided:{type:Boolean,default:false},createdBy:String},{timestamps:true,collection:'zr_invoices'}));

@@ -1,0 +1,9 @@
+import {Router} from 'express';import multer from 'multer';import {rateLimit} from 'express-rate-limit';import {auth,allow} from '../middlewares/Auth.js';import * as c from '../controllers/Admin.js';
+export const adminRouter=Router(),publicRouter=Router();const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1}});
+adminRouter.post('/auth/login',rateLimit({windowMs:15*60*1000,limit:15}),c.login);adminRouter.use(auth);adminRouter.get('/auth/me',c.me);adminRouter.post('/auth/logout',c.logout);adminRouter.get('/dashboard',c.dashboard);
+adminRouter.get('/enquiries',allow('agent'),c.listQueries);adminRouter.patch('/enquiries/:id',allow('agent'),c.updateQuery);
+adminRouter.get('/content/:kind',allow('editor'),c.listContent);adminRouter.post('/content/:kind',allow('editor'),c.saveContent);adminRouter.put('/content/:kind/:id',allow('editor'),c.saveContent);adminRouter.post('/content/:kind/:id/publish',allow('editor'),c.publish);adminRouter.delete('/content/:kind/:id',allow('editor'),c.deleteContent);
+adminRouter.get('/media',allow('editor'),c.listMedia);adminRouter.post('/media',allow('editor'),upload.single('image'),c.uploadMedia);adminRouter.patch('/media/:id',allow('editor'),c.updateMedia);adminRouter.delete('/media/:id',allow('editor'),c.deleteMedia);
+adminRouter.get('/users',allow(),c.listUsers);adminRouter.post('/users',allow(),c.saveUser);adminRouter.put('/users/:id',allow(),c.saveUser);adminRouter.get('/audit',allow(),c.auditList);
+adminRouter.get('/invoices',allow('billing'),c.listInvoices);adminRouter.post('/invoices',allow('billing'),c.createInvoice);adminRouter.patch('/invoices/:id/payment',allow('billing'),c.updatePayment);adminRouter.post('/invoices/:id/void',allow('billing'),c.voidInvoice);adminRouter.get('/invoices/:id/pdf',allow('billing'),c.invoicePdf);
+publicRouter.get('/:kind',c.publicContent);

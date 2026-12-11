@@ -1,0 +1,4 @@
+import jwt from 'jsonwebtoken';import {Admin} from '../models/Models.js';import {fail} from '../utils/invoice.js';
+export const tokenFor=u=>jwt.sign({sub:String(u._id),v:u.tokenVersion},process.env.JWT_SECRET,{expiresIn:'2h',issuer:'zaad-admin'});
+export async function auth(req,res,next){try{const token=req.get('authorization')?.match(/^Bearer (.+)$/)?.[1];if(!token)throw fail('Sign in required.',401);let decoded;try{decoded=jwt.verify(token,process.env.JWT_SECRET,{issuer:'zaad-admin',algorithms:['HS256']});}catch{throw fail('Session expired. Sign in again.',401);}const u=await Admin.findById(decoded.sub);if(!u||!u.active||u.tokenVersion!==decoded.v)throw fail('Session revoked.',401);req.admin=u;next();}catch(e){next(e);}}
+export const allow=(...roles)=>(req,res,next)=>roles.includes(req.admin.role)||req.admin.role==='owner'?next():next(fail('Permission denied.',403));
